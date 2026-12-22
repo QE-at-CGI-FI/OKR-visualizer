@@ -284,7 +284,7 @@ svg.icon {
     border: 1px solid var(--border);
     border-left: 3px solid var(--text-faint);
     border-radius: var(--radius-sm);
-    padding: 10px 12px 8px;
+    padding: 10px 12px;
     margin-bottom: 8px;
     cursor: move;
     position: relative;
@@ -313,7 +313,6 @@ svg.icon {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    margin-bottom: 2px;
 }
 
 .key-result-title-row { display: flex; align-items: flex-start; gap: 6px; width: 100%; }
@@ -343,12 +342,13 @@ svg.icon {
 .star-btn:hover { color: var(--warn); }
 .star-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-ring); }
 
+/* Type tag · (Edit, Delete on hover) · status, all on one row */
 .key-result-meta {
     display: flex;
-    justify-content: space-between;
     align-items: center;
     width: 100%;
-    gap: 10px;
+    gap: 6px;
+    min-height: 24px;
 }
 
 /* Type tag */
@@ -381,12 +381,12 @@ svg.icon {
 
 .key-result-controls {
     display: flex;
-    gap: 6px;
-    justify-content: flex-end;
+    gap: 4px;
+    margin-left: auto;
     opacity: 0;
     transition: opacity .15s;
-    padding-top: 4px;
 }
+.key-result-controls .btn-icon { width: 24px; height: 24px; }
 .key-result-item:hover .key-result-controls,
 .key-result-item:focus-within .key-result-controls { opacity: 1; }
 

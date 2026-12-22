@@ -313,14 +313,14 @@ class OKRApp {
                     </div>
                     <div class="key-result-meta">
                         <div class="key-result-type ${typeClass}">${keyResult.type || 'DEL'}</div>
+                        <div class="key-result-controls">
+                            <button class="btn btn-small btn-secondary btn-icon edit-key-result" title="Edit key result" aria-label="Edit key result"><svg class="icon"><use href="#i-pen"/></svg></button>
+                            <button class="btn btn-small btn-danger btn-icon delete-key-result" title="Delete key result" aria-label="Delete key result"><svg class="icon"><use href="#i-trash"/></svg></button>
+                        </div>
                         <div class="key-result-status ${keyResult.status}">
                             ${statusLabels[keyResult.status]}
                         </div>
                     </div>
-                </div>
-                <div class="key-result-controls">
-                    <button class="btn btn-small btn-secondary btn-icon edit-key-result" title="Edit key result" aria-label="Edit key result"><svg class="icon"><use href="#i-pen"/></svg></button>
-                    <button class="btn btn-small btn-danger btn-icon delete-key-result" title="Delete key result" aria-label="Delete key result"><svg class="icon"><use href="#i-trash"/></svg></button>
                 </div>
             </div>
         `;
