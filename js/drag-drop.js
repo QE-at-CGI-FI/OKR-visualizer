@@ -330,8 +330,19 @@ class DragDropManager {
         // Find the new objective and add the key result
         const newObjective = data.objectives.find(obj => obj.id === newObjectiveId);
         if (newObjective) {
-            // Insert at the specified index
-            newObjective.keyResults.splice(newIndex, 0, keyResult);
+            // newIndex counts the cards on screen, which are sorted by order and may
+            // leave out last season's key results: map it to a place in the full list
+            const byOrder = (a, b) => (a.order || a.id) - (b.order || b.id);
+            const sorted = [...newObjective.keyResults].sort(byOrder);
+            const shown = sorted.filter(kr => this.app.isKeyResultVisible(kr));
+            let insertAt;
+            if (newIndex < shown.length) {
+                insertAt = sorted.indexOf(shown[newIndex]);
+            } else {
+                insertAt = shown.length > 0 ? sorted.indexOf(shown[shown.length - 1]) + 1 : sorted.length;
+            }
+            sorted.splice(insertAt, 0, keyResult);
+            newObjective.keyResults = sorted;
             
             // Update order for all key results in the objective
             newObjective.keyResults.forEach((kr, index) => {

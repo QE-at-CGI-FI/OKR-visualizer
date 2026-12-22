@@ -40,6 +40,10 @@
     --type-mix:      #1f6f73;
     --type-mix-soft: #e4f3f3;
 
+    /* Last season: a warm sand, apart from status and type colours */
+    --past:          #8a6d3b;
+    --past-soft:     #f3ede1;
+
     /* Brand: CGI red */
     --brand:         #e31937;
 
@@ -67,6 +71,7 @@
         --type-ext: #b3a3f5; --type-ext-soft: #2a2442;
         --type-inv: #b4b4c2; --type-inv-soft: #26262f;
         --type-mix: #79c9cc; --type-mix-soft: #1b3132;
+        --past: #d2b47a; --past-soft: #2c271d;
     }
 }
 
@@ -117,6 +122,27 @@ svg.icon {
     color: var(--text-muted);
 }
 .section-why { color: var(--text-faint); font-size: 13px; }
+.section-head .spacer { flex: 1; }
+
+/* Season filter: segmented control */
+.season-filter {
+    display: inline-flex;
+    padding: 2px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+}
+.season-filter button {
+    font: inherit; font-size: var(--fs-sm); font-weight: 600;
+    padding: 4px 12px;
+    border: 0; border-radius: 4px;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+.season-filter button:hover { color: var(--text); }
+.season-filter button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+.season-filter button:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-ring); }
 
 /* ---------- Buttons ---------- */
 .btn {
@@ -263,6 +289,13 @@ svg.icon {
 .key-result-item.behind      { border-left-color: var(--warn); }
 .key-result-item.at-risk     { border-left-color: var(--danger); }
 .key-result-item.done        { border-left-color: var(--ok); background: var(--ok-soft); }
+.key-result-item.last-season { background: var(--past-soft); border-color: var(--past-soft); }
+.key-result-item.last-season.not-started { border-left-color: var(--text-faint); }
+.key-result-item.last-season.committed   { border-left-color: var(--accent); }
+.key-result-item.last-season.on-track,
+.key-result-item.last-season.done        { border-left-color: var(--ok); }
+.key-result-item.last-season.behind      { border-left-color: var(--warn); }
+.key-result-item.last-season.at-risk     { border-left-color: var(--danger); }
 
 .key-result-content {
     display: flex;
@@ -334,13 +367,31 @@ svg.icon {
 .key-result-status.at-risk     { background: var(--danger-soft);  color: var(--danger); }
 .key-result-status.done        { background: var(--ok);           color: #fff; }
 
+.key-result-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 6px;
+}
+
+.last-season-toggle {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: var(--fs-sm);
+    color: var(--text-faint);
+    cursor: pointer;
+    user-select: none;
+}
+.last-season-toggle:hover { color: var(--text-muted); }
+.last-season-toggle input { margin: 0; accent-color: var(--past); cursor: pointer; }
+.key-result-item.last-season .last-season-toggle { color: var(--past); font-weight: 600; }
+
 .key-result-controls {
     display: flex;
     gap: 6px;
     justify-content: flex-end;
     opacity: 0;
     transition: opacity .15s;
-    padding-top: 4px;
 }
 .key-result-item:hover .key-result-controls,
 .key-result-item:focus-within .key-result-controls { opacity: 1; }
@@ -382,6 +433,9 @@ svg.icon {
 
 .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
 .form-group label { font-weight: 600; }
+.form-check label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.form-check input[type="checkbox"] { width: auto; margin: 0; accent-color: var(--accent); }
+.field-hint { color: var(--text-faint); font-size: var(--fs-sm); }
 
 .form-group input,
 .form-group textarea,
@@ -563,6 +617,15 @@ svg.icon {
 }
 .condensed-kr.revenue    { border-left-color: var(--type-del); }
 .condensed-kr.investment { border-left-color: var(--type-inv); }
+.condensed-kr.last-season { background: var(--past-soft); border-radius: 0 4px 4px 0; }
+.condensed-filter {
+    margin-left: 10px;
+    padding: 2px 8px;
+    border-radius: var(--radius-sm);
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: var(--fs-xs); font-weight: 600;
+}
 .condensed-kr-status {
     width: 16px; height: 16px;
     border-radius: 50%;

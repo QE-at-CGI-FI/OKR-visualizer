@@ -1,4 +1,6 @@
 // Main OKR Visualizer Application
+const SEASON_FILTER_KEY = 'okr-visualizer-season-filter';
+
 class OKRApp {
     constructor() {
         this.data = null;
@@ -6,6 +8,7 @@ class OKRApp {
         this.currentEditingObjective = null;
         this.currentEditingKeyResult = null;
         this.currentObjectiveId = null;
+        this.seasonFilter = localStorage.getItem(SEASON_FILTER_KEY) === 'this' ? 'this' : 'all';
 
         this.init();
     }
@@ -34,6 +37,36 @@ class OKRApp {
         window.okrStorage.saveData(this.data);
     }
 
+    // Season filter: 'all' shows everything, 'this' drops key results marked as last season
+    isKeyResultVisible(keyResult) {
+        return this.seasonFilter === 'all' || !keyResult.lastSeason;
+    }
+
+    visibleKeyResults(objective) {
+        return objective.keyResults.filter(kr => this.isKeyResultVisible(kr));
+    }
+
+    // Objectives with only the key results the season filter keeps (copies; never saved)
+    getVisibleObjectives() {
+        return this.data.objectives.map(objective => ({
+            ...objective,
+            keyResults: this.visibleKeyResults(objective)
+        }));
+    }
+
+    setSeasonFilter(filter) {
+        this.seasonFilter = filter === 'this' ? 'this' : 'all';
+        localStorage.setItem(SEASON_FILTER_KEY, this.seasonFilter);
+        this.updateSeasonFilterButtons();
+        this.renderObjectives();
+    }
+
+    updateSeasonFilterButtons() {
+        document.querySelectorAll('.season-filter button').forEach(button => {
+            button.setAttribute('aria-pressed', String(button.dataset.season === this.seasonFilter));
+        });
+    }
+
     setupEventListeners() {
         // Add objective button
         document.getElementById('add-objective-btn').addEventListener('click', () => {
@@ -56,6 +89,12 @@ class OKRApp {
         document.getElementById('print-ppt-btn').addEventListener('click', () => {
             this.printForPowerPoint();
         });
+
+        // Season filter
+        document.querySelectorAll('.season-filter button').forEach(button => {
+            button.addEventListener('click', () => this.setSeasonFilter(button.dataset.season));
+        });
+        this.updateSeasonFilterButtons();
 
         // Modal event listeners
         this.setupModalEventListeners();
@@ -151,9 +190,11 @@ class OKRApp {
         objectiveCard.className = 'objective-card';
         objectiveCard.dataset.objectiveId = objective.id;
         
-        // Calculate key results summary
-        const totalKeyResults = objective.keyResults.length;
-        const doneKeyResults = objective.keyResults.filter(kr => kr.status === 'done').length;
+        // Calculate key results summary (only what the season filter shows)
+        const shownKeyResults = this.visibleKeyResults(objective);
+        const hiddenCount = objective.keyResults.length - shownKeyResults.length;
+        const totalKeyResults = shownKeyResults.length;
+        const doneKeyResults = shownKeyResults.filter(kr => kr.status === 'done').length;
         const progressPercent = totalKeyResults > 0 ? Math.round((doneKeyResults / totalKeyResults) * 100) : 0;
         
         objectiveCard.innerHTML = `
@@ -180,7 +221,7 @@ class OKRApp {
                     </button>
                 </div>
                 <div class="key-results-list" data-objective-id="${objective.id}">
-                    ${this.renderKeyResults(objective.keyResults)}
+                    ${this.renderKeyResults(shownKeyResults, hiddenCount)}
                 </div>
             </div>
         `;
@@ -198,8 +239,12 @@ class OKRApp {
         return objectiveCard;
     }
 
-    renderKeyResults(keyResults) {
+    renderKeyResults(keyResults, hiddenCount = 0) {
         if (keyResults.length === 0) {
+            if (hiddenCount > 0) {
+                const noun = hiddenCount === 1 ? 'key result is' : 'key results are';
+                return `<div class="empty-key-results">${hiddenCount} ${noun} from last season. Choose "All seasons" to see them.</div>`;
+            }
             return '<div class="empty-key-results">No key results yet. Add one to get started!</div>';
         }
         
@@ -222,9 +267,11 @@ class OKRApp {
         const typeClass = keyResult.type ? keyResult.type.toLowerCase().replace('/', '-') : 'del';
         const isNew = keyResult.isNew ? 'active' : '';
         const starTitle = keyResult.isNew ? 'Unmark as new' : 'Mark as new';
+        const lastSeasonClass = keyResult.lastSeason ? 'last-season' : '';
+        const lastSeasonChecked = keyResult.lastSeason ? 'checked' : '';
 
         return `
-            <div class="key-result-item ${keyResult.status} ${typeClass}" data-kr-id="${keyResult.id}" data-objective-id="${keyResult.objectiveId}">
+            <div class="key-result-item ${keyResult.status} ${typeClass} ${lastSeasonClass}" data-kr-id="${keyResult.id}" data-objective-id="${keyResult.objectiveId}">
                 <div class="key-result-content">
                     <div class="key-result-title-row">
                         <div class="key-result-title">${this.escapeHtml(keyResult.title)}</div>
@@ -237,9 +284,14 @@ class OKRApp {
                         </div>
                     </div>
                 </div>
+                <div class="key-result-footer">
+                <label class="last-season-toggle" title="Last season's key results are dropped when the filter is set to This season">
+                    <input type="checkbox" class="last-season-checkbox" ${lastSeasonChecked}>Last season
+                </label>
                 <div class="key-result-controls">
                     <button class="btn btn-small btn-secondary btn-icon edit-key-result" title="Edit key result" aria-label="Edit key result"><svg class="icon"><use href="#i-pen"/></svg></button>
                     <button class="btn btn-small btn-danger btn-icon delete-key-result" title="Delete key result" aria-label="Delete key result"><svg class="icon"><use href="#i-trash"/></svg></button>
+                </div>
                 </div>
             </div>
         `;
@@ -277,6 +329,15 @@ class OKRApp {
                 krElement.querySelector('.star-btn').addEventListener('click', (e) => {
                     e.stopPropagation();
                     keyResult.isNew = !keyResult.isNew;
+                    this.saveData();
+                    this.renderObjectives();
+                });
+
+                // Toggle last season
+                const lastSeasonCheckbox = krElement.querySelector('.last-season-checkbox');
+                lastSeasonCheckbox.addEventListener('click', (e) => e.stopPropagation());
+                lastSeasonCheckbox.addEventListener('change', () => {
+                    keyResult.lastSeason = lastSeasonCheckbox.checked;
                     this.saveData();
                     this.renderObjectives();
                 });
@@ -356,6 +417,7 @@ class OKRApp {
         const titleInput = document.getElementById('keyresult-title');
         const statusSelect = document.getElementById('keyresult-status');
         const typeSelect = document.getElementById('keyresult-type');
+        const lastSeasonInput = document.getElementById('keyresult-last-season');
         const modalTitle = document.getElementById('kr-modal-title');
         
         if (keyResult) {
@@ -363,11 +425,13 @@ class OKRApp {
             titleInput.value = keyResult.title;
             statusSelect.value = keyResult.status;
             typeSelect.value = keyResult.type || 'DEL';
+            lastSeasonInput.checked = !!keyResult.lastSeason;
         } else {
             modalTitle.textContent = 'Add key result';
             titleInput.value = '';
             statusSelect.value = 'not-started';
             typeSelect.value = 'DEL';
+            lastSeasonInput.checked = false;
         }
         
         modal.style.display = 'block';
@@ -384,6 +448,7 @@ class OKRApp {
         const title = document.getElementById('keyresult-title').value.trim();
         const status = document.getElementById('keyresult-status').value;
         const type = document.getElementById('keyresult-type').value;
+        const lastSeason = document.getElementById('keyresult-last-season').checked;
         
         if (!title) {
             alert('Please enter a key result title');
@@ -395,6 +460,7 @@ class OKRApp {
             this.currentEditingKeyResult.title = title;
             this.currentEditingKeyResult.status = status;
             this.currentEditingKeyResult.type = type;
+            this.currentEditingKeyResult.lastSeason = lastSeason;
         } else {
             // Create new key result
             const objective = this.data.objectives.find(obj => obj.id === this.currentObjectiveId);
@@ -404,6 +470,7 @@ class OKRApp {
                     title: title,
                     status: status,
                     type: type,
+                    lastSeason: lastSeason,
                     objectiveId: this.currentObjectiveId,
                     order: objective.keyResults.length + 1,
                     createdAt: new Date().toISOString()
@@ -483,20 +550,21 @@ class OKRApp {
     }
 
     generatePrintableHTML() {
+        const objectives = this.getVisibleObjectives();
         const currentDate = new Date().toLocaleDateString();
-        const totalObjectives = this.data.objectives.length;
-        const totalKeyResults = this.data.objectives.reduce((total, obj) => total + obj.keyResults.length, 0);
-        const completedKeyResults = this.data.objectives.reduce((total, obj) => 
+        const totalObjectives = objectives.length;
+        const totalKeyResults = objectives.reduce((total, obj) => total + obj.keyResults.length, 0);
+        const completedKeyResults = objectives.reduce((total, obj) => 
             total + obj.keyResults.filter(kr => kr.status === 'done').length, 0);
         const overallProgress = totalKeyResults > 0 ? Math.round((completedKeyResults / totalKeyResults) * 100) : 0;
         
-        const objectivesHTML = this.data.objectives.map(objective => {
+        const objectivesHTML = objectives.map(objective => {
             const doneKeyResults = objective.keyResults.filter(kr => kr.status === 'done').length;
             const progressPercent = objective.keyResults.length > 0 ? 
                 Math.round((doneKeyResults / objective.keyResults.length) * 100) : 0;
             
             const keyResultsHTML = objective.keyResults.map(kr => `
-                <tr class="key-result-row">
+                <tr class="key-result-row ${kr.lastSeason ? 'last-season' : ''}">
                     <td class="key-result-title">${this.escapeHtml(kr.title)}</td>
                     <td class="key-result-status status-${kr.status}">${this.getStatusLabel(kr.status)}</td>
                     <td class="key-result-type">${kr.type || 'N/A'}</td>
@@ -621,6 +689,11 @@ class OKRApp {
                     }
                     .key-result-title { 
                         width: 60%;
+                    }
+                    .key-result-row.last-season td {
+                        background: #f3ede1;
+                        -webkit-print-color-adjust: exact;
+                        print-color-adjust: exact;
                     }
                     .key-result-status { 
                         width: 25%;
@@ -748,24 +821,25 @@ class OKRApp {
     }
 
     generateCondensedHTML() {
+        const objectives = this.getVisibleObjectives();
         const currentDate = new Date().toLocaleDateString();
-        const totalKeyResults = this.data.objectives.reduce((total, obj) => total + obj.keyResults.length, 0);
-        const completedKeyResults = this.data.objectives.reduce((total, obj) => 
+        const totalKeyResults = objectives.reduce((total, obj) => total + obj.keyResults.length, 0);
+        const completedKeyResults = objectives.reduce((total, obj) => 
             total + obj.keyResults.filter(kr => kr.status === 'done').length, 0);
-        const committedKeyResults = this.data.objectives.reduce((total, obj) => 
+        const committedKeyResults = objectives.reduce((total, obj) => 
             total + obj.keyResults.filter(kr => kr.status === 'committed').length, 0);
-        const startedKeyResults = this.data.objectives.reduce((total, obj) => 
+        const startedKeyResults = objectives.reduce((total, obj) => 
             total + obj.keyResults.filter(kr => kr.status !== 'not-started' && kr.status !== 'done' && kr.status !== 'committed').length, 0);
         const notStartedKeyResults = totalKeyResults - completedKeyResults - startedKeyResults - committedKeyResults;
         
         // Categorize by revenue type
-        const revenueGenerating = this.data.objectives.reduce((total, obj) => 
+        const revenueGenerating = objectives.reduce((total, obj) => 
             total + obj.keyResults.filter(kr => ['DEL', 'EXT', 'EXT/DEL'].includes(kr.type)).length, 0);
-        const investment = this.data.objectives.reduce((total, obj) => 
+        const investment = objectives.reduce((total, obj) => 
             total + obj.keyResults.filter(kr => kr.type === 'INV').length, 0);
 
         // Split objectives into three columns with better balance - distribute evenly with remainder going to middle first
-        const totalObjectives = this.data.objectives.length;
+        const totalObjectives = objectives.length;
         let firstColSize, secondColSize, thirdColSize;
         
         if (totalObjectives % 3 === 0) {
@@ -785,9 +859,9 @@ class OKRApp {
             thirdColSize = base + 1;
         }
         
-        const leftObjectives = this.data.objectives.slice(0, firstColSize);
-        const middleObjectives = this.data.objectives.slice(firstColSize, firstColSize + secondColSize);
-        const rightObjectives = this.data.objectives.slice(firstColSize + secondColSize);
+        const leftObjectives = objectives.slice(0, firstColSize);
+        const middleObjectives = objectives.slice(firstColSize, firstColSize + secondColSize);
+        const rightObjectives = objectives.slice(firstColSize + secondColSize);
 
         const generateObjectivesHTML = (objectives, startIndex = 0) => {
             return objectives.map((objective, index) => {
@@ -797,7 +871,7 @@ class OKRApp {
                     const statusClass = this.getStatusClass(kr.status);
                     
                     return `
-                        <div class="condensed-kr ${statusClass} ${typeClass}">
+                        <div class="condensed-kr ${statusClass} ${typeClass} ${kr.lastSeason ? 'last-season' : ''}">
                             <span class="condensed-kr-status ${this.getStatusClass(kr.status)}">${statusIcon}</span>
                             <span class="condensed-kr-title">${this.escapeHtml(kr.title)}</span>
                             ${kr.isNew ? '<span class="condensed-kr-star">★</span>' : ''}
@@ -832,7 +906,7 @@ class OKRApp {
         return `
             <div class="condensed-content theme-light">
                 <div class="condensed-header">
-                    <div class="condensed-title"><span class="condensed-brand">CGI</span><h2>OKR Overview</h2></div>
+                    <div class="condensed-title"><span class="condensed-brand">CGI</span><h2>OKR Overview</h2>${this.seasonFilter === 'this' ? '<span class="condensed-filter">This season</span>' : ''}</div>
                     <button class="condensed-close">✕</button>
                 </div>
                 
@@ -862,24 +936,25 @@ class OKRApp {
     }
 
     generatePowerPointHTML() {
+        const objectives = this.getVisibleObjectives();
         const currentDate = new Date().toLocaleDateString();
-        const totalKeyResults = this.data.objectives.reduce((total, obj) => total + obj.keyResults.length, 0);
-        const completedKeyResults = this.data.objectives.reduce((total, obj) => 
+        const totalKeyResults = objectives.reduce((total, obj) => total + obj.keyResults.length, 0);
+        const completedKeyResults = objectives.reduce((total, obj) => 
             total + obj.keyResults.filter(kr => kr.status === 'done').length, 0);
-        const committedKeyResults = this.data.objectives.reduce((total, obj) => 
+        const committedKeyResults = objectives.reduce((total, obj) => 
             total + obj.keyResults.filter(kr => kr.status === 'committed').length, 0);
-        const startedKeyResults = this.data.objectives.reduce((total, obj) => 
+        const startedKeyResults = objectives.reduce((total, obj) => 
             total + obj.keyResults.filter(kr => ['on-track', 'behind', 'at-risk'].includes(kr.status)).length, 0);
-        const notStartedKeyResults = this.data.objectives.reduce((total, obj) => 
+        const notStartedKeyResults = objectives.reduce((total, obj) => 
             total + obj.keyResults.filter(kr => kr.status === 'not-started').length, 0);
         
         // Categorize by revenue type
-        const revenueGenerating = this.data.objectives.reduce((total, obj) => 
+        const revenueGenerating = objectives.reduce((total, obj) => 
             total + obj.keyResults.filter(kr => ['DEL', 'EXT', 'EXT/DEL'].includes(kr.type)).length, 0);
-        const investment = this.data.objectives.reduce((total, obj) => 
+        const investment = objectives.reduce((total, obj) => 
             total + obj.keyResults.filter(kr => kr.type === 'INV').length, 0);
         
-        const objectivesHTML = this.data.objectives.map(objective => {
+        const objectivesHTML = objectives.map(objective => {
             const keyResultsHTML = objective.keyResults.map(kr => {
                 const statusIcon = this.getStatusIcon(kr.status);
                 const typeClass = this.getTypeClass(kr.type);

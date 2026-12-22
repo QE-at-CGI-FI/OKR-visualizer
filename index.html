@@ -45,6 +45,11 @@
             <div class="section-head">
                 <h2 class="section-label">Objectives</h2>
                 <span class="section-why">Drag cards to reorder. Drag key results between objectives to move them.</span>
+                <span class="spacer"></span>
+                <div class="season-filter" role="group" aria-label="Which seasons to show">
+                    <button type="button" data-season="all" aria-pressed="true" title="Shows every key result, last season's included">All seasons</button>
+                    <button type="button" data-season="this" aria-pressed="false" title="Drops key results marked as last season, here and in print">This season</button>
+                </div>
             </div>
             <div id="objectives-container" class="objectives-container">
                 <!-- Objectives will be dynamically added here -->
@@ -99,6 +104,12 @@
                         <option value="INV">INV (Investment to Future Revenue)</option>
                         <option value="EXT/DEL">EXT/DEL (External and Delivered Revenue)</option>
                     </select>
+                </div>
+                <div class="form-group form-check">
+                    <label for="keyresult-last-season">
+                        <input type="checkbox" id="keyresult-last-season">Last season
+                    </label>
+                    <span class="field-hint">Dropped from view when the filter is set to This season</span>
                 </div>
                 <div class="form-buttons">
                     <button type="submit" class="btn btn-primary">Save key result</button>
