@@ -50,10 +50,10 @@
                 <div class="season-switch">
                     <span class="season-switch-label" id="season-switch-label">Showing</span>
                     <div class="season-filter" role="radiogroup" aria-labelledby="season-switch-label">
-                        <button type="button" role="radio" data-season="this" aria-checked="true" title="Shows this season's key results, here and in print">
+                        <button type="button" role="radio" data-season="this" aria-checked="true" title="Hides key results marked as last season, here and in print">
                             <svg class="icon season-check"><use href="#i-check"/></svg>This season</button>
-                        <button type="button" role="radio" data-season="last" aria-checked="false" title="Shows only last season's key results, here and in print">
-                            <svg class="icon season-check"><use href="#i-check"/></svg>Last season</button>
+                        <button type="button" role="radio" data-season="all" aria-checked="false" title="Shows every key result, last season's included (shaded), here and in print">
+                            <svg class="icon season-check"><use href="#i-check"/></svg>All seasons</button>
                     </div>
                 </div>
             </div>
@@ -117,7 +117,7 @@
                         <option value="this">This season</option>
                         <option value="last">Last season</option>
                     </select>
-                    <span class="field-hint">Last season's key results are hidden when the board shows This season only</span>
+                    <span class="field-hint">Last season's key results show only when the board is set to All seasons</span>
                 </div>
                 <div class="form-buttons">
                     <button type="submit" class="btn btn-primary">Save key result</button>

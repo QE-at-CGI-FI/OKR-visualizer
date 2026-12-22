@@ -6,7 +6,7 @@ class OKRApp {
         this.currentEditingObjective = null;
         this.currentEditingKeyResult = null;
         this.currentObjectiveId = null;
-        // Board shows one season at a time and always opens on this season
+        // Board opens on this season; 'all' adds last season's key results
         this.seasonFilter = 'this';
         localStorage.removeItem('okr-visualizer-season-filter'); // choice is no longer remembered
 
@@ -71,9 +71,9 @@ class OKRApp {
         window.okrStorage.saveData(this.data);
     }
 
-    // Season filter: 'this' shows this season's key results, 'last' only last season's
+    // Season filter: 'this' drops key results marked as last season, 'all' shows everything
     isKeyResultVisible(keyResult) {
-        return this.seasonFilter === 'last' ? !!keyResult.lastSeason : !keyResult.lastSeason;
+        return this.seasonFilter === 'all' || !keyResult.lastSeason;
     }
 
     visibleKeyResults(objective) {
@@ -94,7 +94,7 @@ class OKRApp {
     }
 
     setSeasonFilter(filter) {
-        this.seasonFilter = filter === 'last' ? 'last' : 'this';
+        this.seasonFilter = filter === 'all' ? 'all' : 'this';
         this.updateSeasonFilterButtons();
         this.renderObjectives();
     }
@@ -281,12 +281,7 @@ class OKRApp {
         if (keyResults.length === 0) {
             if (hiddenCount > 0) {
                 const noun = hiddenCount === 1 ? 'key result is' : 'key results are';
-                const other = this.seasonFilter === 'last' ? 'this season' : 'last season';
-                const otherLabel = this.seasonFilter === 'last' ? 'This season' : 'Last season';
-                return `<div class="empty-key-results">${hiddenCount} ${noun} from ${other}. Switch to ${otherLabel} to see them.</div>`;
-            }
-            if (this.seasonFilter === 'last') {
-                return '<div class="empty-key-results">No key results from last season.</div>';
+                return `<div class="empty-key-results">${hiddenCount} ${noun} from last season. Switch to All seasons to see them.</div>`;
             }
             return '<div class="empty-key-results">No key results yet. Add one to get started!</div>';
         }
@@ -308,7 +303,6 @@ class OKRApp {
         const isNew = keyResult.isNew ? 'active' : '';
         const starTitle = keyResult.isNew ? 'Unmark as new' : 'Mark as new';
         const lastSeasonClass = keyResult.lastSeason ? 'last-season' : '';
-        const isLastSeason = !!keyResult.lastSeason;
 
         return `
             <div class="key-result-item ${keyResult.status} ${typeClass} ${lastSeasonClass}" data-kr-id="${keyResult.id}" data-objective-id="${keyResult.objectiveId}">
@@ -324,15 +318,9 @@ class OKRApp {
                         </div>
                     </div>
                 </div>
-                <div class="key-result-footer">
-                <div class="kr-season" role="group" aria-label="Season of this key result">
-                    <button type="button" class="kr-season-btn" data-season="this" aria-pressed="${!isLastSeason}" draggable="false">This season</button>
-                    <button type="button" class="kr-season-btn" data-season="last" aria-pressed="${isLastSeason}" draggable="false">Last season</button>
-                </div>
                 <div class="key-result-controls">
                     <button class="btn btn-small btn-secondary btn-icon edit-key-result" title="Edit key result" aria-label="Edit key result"><svg class="icon"><use href="#i-pen"/></svg></button>
                     <button class="btn btn-small btn-danger btn-icon delete-key-result" title="Delete key result" aria-label="Delete key result"><svg class="icon"><use href="#i-trash"/></svg></button>
-                </div>
                 </div>
             </div>
         `;
@@ -373,22 +361,6 @@ class OKRApp {
                     keyResult.isNew = !keyResult.isNew;
                     this.saveData();
                     this.renderObjectives();
-                });
-
-                // Season switch: This season / Last season, for this key result only
-                krElement.querySelectorAll('.kr-season-btn').forEach(button => {
-                    button.addEventListener('click', (e) => {
-                        e.stopPropagation();
-                        const lastSeason = button.dataset.season === 'last';
-                        if (!!keyResult.lastSeason === lastSeason) return;
-                        keyResult.lastSeason = lastSeason;
-                        this.saveData();
-                        this.renderObjectives();
-                        if (!this.isKeyResultVisible(keyResult)) {
-                            const where = lastSeason ? 'Last season' : 'This season';
-                            this.showNotification(`Moved to ${where.toLowerCase()}. Switch to ${where} to see it.`, 'info');
-                        }
-                    });
                 });
 
                 // Edit key result
@@ -480,8 +452,7 @@ class OKRApp {
             titleInput.value = '';
             statusSelect.value = 'not-started';
             typeSelect.value = 'DEL';
-            // New key results start in the season on screen, so they don't vanish when saved
-            seasonSelect.value = this.seasonFilter;
+            seasonSelect.value = 'this';
         }
         
         modal.style.display = 'block';
@@ -533,6 +504,11 @@ class OKRApp {
         this.saveData();
         this.renderObjectives();
         this.hideKeyResultModal();
+
+        // A key result moved to last season drops out of the This season board: say where it went
+        if (lastSeason && this.seasonFilter === 'this') {
+            this.showNotification('Marked as last season. Switch to All seasons to see it.', 'info');
+        }
     }
 
     deleteObjective(objectiveId) {
@@ -959,7 +935,7 @@ class OKRApp {
         return `
             <div class="condensed-content theme-light">
                 <div class="condensed-header">
-                    <div class="condensed-title"><span class="condensed-brand">CGI</span><h2>OKR Overview</h2><span class="condensed-filter ${this.seasonFilter === 'last' ? 'is-last' : ''}">${this.seasonFilter === 'last' ? 'Last season' : 'This season'}</span></div>
+                    <div class="condensed-title"><span class="condensed-brand">CGI</span><h2>OKR Overview</h2><span class="condensed-filter">${this.seasonFilter === 'all' ? 'All seasons' : 'This season'}</span></div>
                     <button class="condensed-close">✕</button>
                 </div>
                 

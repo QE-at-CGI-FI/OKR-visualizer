@@ -153,8 +153,7 @@ svg.icon {
 .season-filter button:hover { color: var(--text); background: var(--surface); border-color: var(--border); }
 .season-filter .season-check { display: none; }
 .season-filter button[aria-checked="true"] .season-check { display: inline; }
-.season-filter button[data-season="this"][aria-checked="true"] { background: var(--accent); color: var(--surface); box-shadow: 0 1px 2px rgba(20, 20, 40, .15); }
-.season-filter button[data-season="last"][aria-checked="true"] { background: var(--past); color: var(--surface); box-shadow: 0 1px 2px rgba(20, 20, 40, .15); }
+.season-filter button[aria-checked="true"] { background: var(--accent); color: var(--surface); box-shadow: 0 1px 2px rgba(20, 20, 40, .15); }
 .season-filter button:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-ring); }
 
 /* ---------- Buttons ---------- */
@@ -380,41 +379,13 @@ svg.icon {
 .key-result-status.at-risk     { background: var(--danger-soft);  color: var(--danger); }
 .key-result-status.done        { background: var(--ok);           color: #fff; }
 
-.key-result-footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding-top: 6px;
-}
-
-/* Per key result season switch: the chosen side is filled */
-.kr-season {
-    display: inline-flex;
-    padding: 2px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-}
-.kr-season-btn {
-    font: inherit; font-size: var(--fs-xs); font-weight: 600;
-    padding: 2px 8px;
-    border: 0; border-radius: 4px;
-    background: transparent;
-    color: var(--text-faint);
-    cursor: pointer;
-}
-.kr-season-btn:hover { color: var(--text); }
-.kr-season-btn[data-season="this"][aria-pressed="true"] { background: var(--accent); color: var(--surface); }
-.kr-season-btn[data-season="last"][aria-pressed="true"] { background: var(--past); color: var(--surface); }
-.kr-season-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-ring); }
-
 .key-result-controls {
     display: flex;
     gap: 6px;
     justify-content: flex-end;
     opacity: 0;
     transition: opacity .15s;
+    padding-top: 4px;
 }
 .key-result-item:hover .key-result-controls,
 .key-result-item:focus-within .key-result-controls { opacity: 1; }
@@ -647,7 +618,6 @@ svg.icon {
     color: var(--accent);
     font-size: var(--fs-xs); font-weight: 600;
 }
-.condensed-filter.is-last { background: var(--past-soft); color: var(--past); }
 .condensed-kr-status {
     width: 16px; height: 16px;
     border-radius: 50%;
