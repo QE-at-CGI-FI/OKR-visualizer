@@ -141,7 +141,7 @@ class OKRApp {
         emptyState.className = 'empty-state';
         emptyState.innerHTML = `
             <h3>No objectives yet</h3>
-            <p>Click "Add Objective" to get started with your OKR strategy map</p>
+            <p>Choose "Add objective" to start your OKR strategy map, or import a JSON file.</p>
         `;
         container.appendChild(emptyState);
     }
@@ -160,22 +160,23 @@ class OKRApp {
             <div class="objective-header">
                 <div class="objective-title">${this.escapeHtml(objective.title)}</div>
                 <div class="objective-progress">
-                    <small>${doneKeyResults}/${totalKeyResults} Key Results Complete (${progressPercent}%)</small>
+                    <small>${doneKeyResults}/${totalKeyResults} key results done (${progressPercent}%)</small>
                     <div class="objective-controls">
-                        <button class="btn btn-small btn-outline edit-objective" title="Edit Objective">
-                            ✏️ Edit
+                        <button class="btn btn-small btn-outline edit-objective" title="Edit objective">
+                            <svg class="icon"><use href="#i-pen"/></svg>Edit
                         </button>
-                        <button class="btn btn-small btn-outline delete-objective" title="Delete Objective">
-                            🗑️ Delete
+                        <button class="btn btn-small btn-outline delete-objective" title="Delete objective and its key results">
+                            <svg class="icon"><use href="#i-trash"/></svg>Delete
                         </button>
                     </div>
                 </div>
+                <div class="progress-bar"><div class="progress-bar-fill" style="width: ${progressPercent}%"></div></div>
             </div>
             <div class="key-results">
                 <div class="key-results-header">
                     <span class="key-results-title">Key Results</span>
-                    <button class="btn btn-small btn-primary add-key-result" title="Add Key Result">
-                        + Add Key Result
+                    <button class="btn btn-small btn-secondary add-key-result" title="Add key result">
+                        <svg class="icon"><use href="#i-plus"/></svg>Add key result
                     </button>
                 </div>
                 <div class="key-results-list" data-objective-id="${objective.id}">
@@ -237,8 +238,8 @@ class OKRApp {
                     </div>
                 </div>
                 <div class="key-result-controls">
-                    <button class="btn btn-small btn-secondary edit-key-result" title="Edit">✏️</button>
-                    <button class="btn btn-small btn-danger delete-key-result" title="Delete">🗑️</button>
+                    <button class="btn btn-small btn-secondary btn-icon edit-key-result" title="Edit key result" aria-label="Edit key result"><svg class="icon"><use href="#i-pen"/></svg></button>
+                    <button class="btn btn-small btn-danger btn-icon delete-key-result" title="Delete key result" aria-label="Delete key result"><svg class="icon"><use href="#i-trash"/></svg></button>
                 </div>
             </div>
         `;
@@ -302,10 +303,10 @@ class OKRApp {
         const modalTitle = document.getElementById('modal-title');
         
         if (objective) {
-            modalTitle.textContent = 'Edit Objective';
+            modalTitle.textContent = 'Edit objective';
             titleInput.value = objective.title;
         } else {
-            modalTitle.textContent = 'Add Objective';
+            modalTitle.textContent = 'Add objective';
             titleInput.value = '';
         }
         
@@ -358,12 +359,12 @@ class OKRApp {
         const modalTitle = document.getElementById('kr-modal-title');
         
         if (keyResult) {
-            modalTitle.textContent = 'Edit Key Result';
+            modalTitle.textContent = 'Edit key result';
             titleInput.value = keyResult.title;
             statusSelect.value = keyResult.status;
             typeSelect.value = keyResult.type || 'DEL';
         } else {
-            modalTitle.textContent = 'Add Key Result';
+            modalTitle.textContent = 'Add key result';
             titleInput.value = '';
             statusSelect.value = 'not-started';
             typeSelect.value = 'DEL';
@@ -699,38 +700,11 @@ class OKRApp {
         notification.className = `notification notification-${type}`;
         notification.textContent = message;
         
-        // Style the notification
-        notification.style.cssText = `
-            position: fixed;
-            top: 20px;
-            right: 20px;
-            padding: 15px 20px;
-            border-radius: 8px;
-            color: white;
-            font-weight: 500;
-            z-index: 10000;
-            animation: slideIn 0.3s ease;
-            max-width: 400px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-        `;
-        
-        // Set background color based on type
-        switch (type) {
-            case 'success':
-                notification.style.backgroundColor = '#27ae60';
-                break;
-            case 'error':
-                notification.style.backgroundColor = '#e74c3c';
-                break;
-            default:
-                notification.style.backgroundColor = '#3498db';
-        }
-        
         document.body.appendChild(notification);
         
         // Remove notification after 4 seconds
         setTimeout(() => {
-            notification.style.animation = 'fadeOut 0.3s ease';
+            notification.classList.add('is-leaving');
             setTimeout(() => {
                 document.body.removeChild(notification);
             }, 300);
@@ -856,9 +830,9 @@ class OKRApp {
         const rightObjectivesHTML = generateObjectivesHTML(rightObjectives, leftObjectives.length + middleObjectives.length);
 
         return `
-            <div class="condensed-content">
+            <div class="condensed-content theme-light">
                 <div class="condensed-header">
-                    <h2>OKR Overview</h2>
+                    <div class="condensed-title"><span class="condensed-brand">CGI</span><h2>OKR Overview</h2></div>
                     <button class="condensed-close">✕</button>
                 </div>
                 
@@ -884,170 +858,6 @@ class OKRApp {
                 </div>
             </div>
             
-            <style>
-                .condensed-overlay {
-                    position: fixed;
-                    top: 0;
-                    left: 0;
-                    width: 100%;
-                    height: 100%;
-                    background: rgba(0,0,0,0.8);
-                    z-index: 10000;
-                    display: none;
-                    align-items: center;
-                    justify-content: center;
-                    padding: 20px;
-                }
-                .condensed-content {
-                    background: white;
-                    border-radius: 12px;
-                    max-width: 90vw;
-                    max-height: 90vh;
-                    overflow-y: auto;
-                    box-shadow: 0 20px 40px rgba(0,0,0,0.3);
-                }
-                .condensed-header {
-                    display: flex;
-                    justify-content: space-between;
-                    align-items: center;
-                    padding: 20px 25px;
-                    border-bottom: 2px solid #ecf0f1;
-                    background: #3498db;
-                    color: white;
-                    border-radius: 12px 12px 0 0;
-                }
-                .condensed-header h2 {
-                    margin: 0;
-                    font-size: 18px;
-                }
-                .condensed-close {
-                    background: none;
-                    border: none;
-                    color: white;
-                    font-size: 20px;
-                    cursor: pointer;
-                    padding: 5px;
-                    border-radius: 4px;
-                }
-                .condensed-close:hover {
-                    background: rgba(255,255,255,0.2);
-                }
-                .condensed-summary {
-                    display: flex;
-                    gap: 15px;
-                    padding: 15px 25px;
-                    background: #f8f9fa;
-                    border-bottom: 1px solid #dee2e6;
-                    justify-content: center;
-                    flex-wrap: wrap;
-                }
-                .condensed-stat {
-                    font-size: 12px;
-                    font-weight: bold;
-                    padding: 4px 8px;
-                    border-radius: 12px;
-                    background: white;
-                    border: 1px solid #dee2e6;
-                }
-                .condensed-stat.completed { color: #27ae60; }
-                .condensed-stat.started { color: #f39c12; }
-                .condensed-stat.committed { color: #3498db; }
-                .condensed-stat.not-started { color: #95a5a6; }
-                .condensed-stat.revenue { color: #27ae60; }
-                .condensed-stat.investment { color: #8e44ad; }
-                .condensed-objectives {
-                    padding: 20px 25px;
-                    display: flex;
-                    gap: 20px;
-                    align-items: stretch;
-                }
-                .condensed-column {
-                    flex: 1;
-                    display: flex;
-                    flex-direction: column;
-                    gap: 12px;
-                }
-                .condensed-objective {
-                    margin-bottom: 0;
-                    border: 1px solid #dee2e6;
-                    border-radius: 8px;
-                    overflow: hidden;
-                    flex-shrink: 0;
-                }
-                .condensed-obj-header {
-                    background: #f8f9fa;
-                    padding: 10px 15px;
-                    display: flex;
-                    align-items: center;
-                    gap: 10px;
-                    font-weight: bold;
-                    font-size: 12px;
-                    border-bottom: 1px solid #dee2e6;
-                }
-                .condensed-obj-number {
-                    color: #6c757d;
-                    min-width: 20px;
-                }
-                .condensed-obj-title {
-                    flex: 1;
-                    color: #2c3e50;
-                }
-                .condensed-obj-progress {
-                    color: #6c757d;
-                    font-size: 10px;
-                }
-                .condensed-kr-list {
-                    padding: 10px 15px;
-                }
-                .condensed-kr {
-                    display: flex;
-                    align-items: center;
-                    gap: 8px;
-                    padding: 4px 0;
-                    font-size: 11px;
-                    border-left: 3px solid transparent;
-                    padding-left: 8px;
-                    margin-bottom: 3px;
-                }
-                .condensed-kr.revenue { border-left-color: #27ae60; }
-                .condensed-kr.investment { border-left-color: #8e44ad; }
-                .condensed-kr-status {
-                    width: 16px;
-                    height: 16px;
-                    border-radius: 50%;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    font-size: 10px;
-                    font-weight: bold;
-                    flex-shrink: 0;
-                }
-                .condensed-kr-status.status-done { background: #27ae60; color: white; }
-                .condensed-kr-status.status-started { background: #f39c12; color: white; }
-                .condensed-kr-status.status-committed { background: #3498db; color: white; }
-                .condensed-kr-status.status-not-started { background: #95a5a6; color: white; }
-                .condensed-kr-title {
-                    flex: 1;
-                    line-height: 1.3;
-                }
-                .condensed-kr-star {
-                    color: #f5a623;
-                    font-size: 11px;
-                    flex-shrink: 0;
-                }
-                .condensed-kr-type {
-                    font-size: 9px;
-                    padding: 2px 6px;
-                    border-radius: 8px;
-                    font-weight: bold;
-                    text-transform: uppercase;
-                }
-                .condensed-type-del { background: #27ae60; color: white; }
-                .condensed-type-ext { background: #3498db; color: white; }
-                .condensed-type-inv { background: #8e44ad; color: white; }
-                .condensed-type-ext-del { background: #16a085; color: white; }
-                .condensed-type-none { background: #95a5a6; color: white; }
-            </style>
         `;
     }
 
