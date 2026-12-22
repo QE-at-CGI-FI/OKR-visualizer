@@ -141,7 +141,7 @@ svg.icon {
     cursor: pointer;
 }
 .season-filter button:hover { color: var(--text); }
-.season-filter button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+.season-filter button[aria-pressed="true"] { background: var(--accent); color: var(--surface); }
 .season-filter button:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-ring); }
 
 /* ---------- Buttons ---------- */
@@ -375,16 +375,26 @@ svg.icon {
     padding-top: 6px;
 }
 
-.last-season-toggle {
-    display: inline-flex; align-items: center; gap: 6px;
-    font-size: var(--fs-sm);
+/* Per key result season switch: the chosen side is filled */
+.kr-season {
+    display: inline-flex;
+    padding: 2px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+}
+.kr-season-btn {
+    font: inherit; font-size: var(--fs-xs); font-weight: 600;
+    padding: 2px 8px;
+    border: 0; border-radius: 4px;
+    background: transparent;
     color: var(--text-faint);
     cursor: pointer;
-    user-select: none;
 }
-.last-season-toggle:hover { color: var(--text-muted); }
-.last-season-toggle input { margin: 0; accent-color: var(--past); cursor: pointer; }
-.key-result-item.last-season .last-season-toggle { color: var(--past); font-weight: 600; }
+.kr-season-btn:hover { color: var(--text); }
+.kr-season-btn[data-season="this"][aria-pressed="true"] { background: var(--accent); color: var(--surface); }
+.kr-season-btn[data-season="last"][aria-pressed="true"] { background: var(--past); color: var(--surface); }
+.kr-season-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-ring); }
 
 .key-result-controls {
     display: flex;
@@ -433,8 +443,6 @@ svg.icon {
 
 .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
 .form-group label { font-weight: 600; }
-.form-check label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
-.form-check input[type="checkbox"] { width: auto; margin: 0; accent-color: var(--accent); }
 .field-hint { color: var(--text-faint); font-size: var(--fs-sm); }
 
 .form-group input,

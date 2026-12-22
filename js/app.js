@@ -31,6 +31,40 @@ class OKRApp {
 
     loadData() {
         this.data = window.okrStorage.loadData();
+        if (this.repairKeyResultIds()) {
+            this.saveData();
+        }
+    }
+
+    // Every key result needs its own id, or marking one marks others too.
+    // Gives a fresh id to any key result whose id is missing or already taken.
+    repairKeyResultIds() {
+        const allKeyResults = this.data.objectives.flatMap(obj => obj.keyResults || []);
+        const validIds = allKeyResults.map(kr => kr.id).filter(id => Number.isInteger(id));
+        let nextId = Math.max(this.data.nextKeyResultId || 1, ...validIds.map(id => id + 1), 1);
+        const seen = new Set();
+        let changed = false;
+
+        this.data.objectives.forEach(objective => {
+            objective.keyResults = objective.keyResults || [];
+            objective.keyResults.forEach(kr => {
+                if (!Number.isInteger(kr.id) || seen.has(kr.id)) {
+                    kr.id = nextId++;
+                    changed = true;
+                }
+                seen.add(kr.id);
+                if (kr.objectiveId !== objective.id) {
+                    kr.objectiveId = objective.id;
+                    changed = true;
+                }
+            });
+        });
+
+        if (this.data.nextKeyResultId !== nextId) {
+            this.data.nextKeyResultId = nextId;
+            changed = true;
+        }
+        return changed;
     }
 
     saveData() {
@@ -44,6 +78,11 @@ class OKRApp {
 
     visibleKeyResults(objective) {
         return objective.keyResults.filter(kr => this.isKeyResultVisible(kr));
+    }
+
+    // The key results shown on an objective's card, in screen order
+    sortedVisibleKeyResults(objective) {
+        return this.visibleKeyResults(objective).sort((a, b) => (a.order || a.id) - (b.order || b.id));
     }
 
     // Objectives with only the key results the season filter keeps (copies; never saved)
@@ -221,7 +260,7 @@ class OKRApp {
                     </button>
                 </div>
                 <div class="key-results-list" data-objective-id="${objective.id}">
-                    ${this.renderKeyResults(shownKeyResults, hiddenCount)}
+                    ${this.renderKeyResults(this.sortedVisibleKeyResults(objective), hiddenCount)}
                 </div>
             </div>
         `;
@@ -248,10 +287,7 @@ class OKRApp {
             return '<div class="empty-key-results">No key results yet. Add one to get started!</div>';
         }
         
-        // Sort key results by order
-        const sortedKeyResults = [...keyResults].sort((a, b) => (a.order || a.id) - (b.order || b.id));
-        
-        return sortedKeyResults.map(kr => this.createKeyResultHTML(kr)).join('');
+        return keyResults.map(kr => this.createKeyResultHTML(kr)).join('');
     }
 
     createKeyResultHTML(keyResult) {
@@ -268,7 +304,7 @@ class OKRApp {
         const isNew = keyResult.isNew ? 'active' : '';
         const starTitle = keyResult.isNew ? 'Unmark as new' : 'Mark as new';
         const lastSeasonClass = keyResult.lastSeason ? 'last-season' : '';
-        const lastSeasonChecked = keyResult.lastSeason ? 'checked' : '';
+        const isLastSeason = !!keyResult.lastSeason;
 
         return `
             <div class="key-result-item ${keyResult.status} ${typeClass} ${lastSeasonClass}" data-kr-id="${keyResult.id}" data-objective-id="${keyResult.objectiveId}">
@@ -285,9 +321,10 @@ class OKRApp {
                     </div>
                 </div>
                 <div class="key-result-footer">
-                <label class="last-season-toggle" title="Last season's key results are dropped when the filter is set to This season">
-                    <input type="checkbox" class="last-season-checkbox" ${lastSeasonChecked}>Last season
-                </label>
+                <div class="kr-season" role="group" aria-label="Season of this key result">
+                    <button type="button" class="kr-season-btn" data-season="this" aria-pressed="${!isLastSeason}" draggable="false">This season</button>
+                    <button type="button" class="kr-season-btn" data-season="last" aria-pressed="${isLastSeason}" draggable="false">Last season</button>
+                </div>
                 <div class="key-result-controls">
                     <button class="btn btn-small btn-secondary btn-icon edit-key-result" title="Edit key result" aria-label="Edit key result"><svg class="icon"><use href="#i-pen"/></svg></button>
                     <button class="btn btn-small btn-danger btn-icon delete-key-result" title="Delete key result" aria-label="Delete key result"><svg class="icon"><use href="#i-trash"/></svg></button>
@@ -317,9 +354,10 @@ class OKRApp {
         });
 
         // Key result event listeners
-        objectiveCard.querySelectorAll('.key-result-item').forEach(krElement => {
-            const keyResultId = parseInt(krElement.dataset.krId);
-            const keyResult = objective.keyResults.find(kr => kr.id === keyResultId);
+        // Each card is bound to the very object it was drawn from (same order as renderKeyResults)
+        const shownKeyResults = this.sortedVisibleKeyResults(objective);
+        objectiveCard.querySelectorAll('.key-result-item').forEach((krElement, index) => {
+            const keyResult = shownKeyResults[index];
             
             if (keyResult) {
                 // Make key result draggable
@@ -333,13 +371,16 @@ class OKRApp {
                     this.renderObjectives();
                 });
 
-                // Toggle last season
-                const lastSeasonCheckbox = krElement.querySelector('.last-season-checkbox');
-                lastSeasonCheckbox.addEventListener('click', (e) => e.stopPropagation());
-                lastSeasonCheckbox.addEventListener('change', () => {
-                    keyResult.lastSeason = lastSeasonCheckbox.checked;
-                    this.saveData();
-                    this.renderObjectives();
+                // Season switch: This season / Last season, for this key result only
+                krElement.querySelectorAll('.kr-season-btn').forEach(button => {
+                    button.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const lastSeason = button.dataset.season === 'last';
+                        if (!!keyResult.lastSeason === lastSeason) return;
+                        keyResult.lastSeason = lastSeason;
+                        this.saveData();
+                        this.renderObjectives();
+                    });
                 });
 
                 // Edit key result
@@ -417,7 +458,7 @@ class OKRApp {
         const titleInput = document.getElementById('keyresult-title');
         const statusSelect = document.getElementById('keyresult-status');
         const typeSelect = document.getElementById('keyresult-type');
-        const lastSeasonInput = document.getElementById('keyresult-last-season');
+        const seasonSelect = document.getElementById('keyresult-season');
         const modalTitle = document.getElementById('kr-modal-title');
         
         if (keyResult) {
@@ -425,13 +466,13 @@ class OKRApp {
             titleInput.value = keyResult.title;
             statusSelect.value = keyResult.status;
             typeSelect.value = keyResult.type || 'DEL';
-            lastSeasonInput.checked = !!keyResult.lastSeason;
+            seasonSelect.value = keyResult.lastSeason ? 'last' : 'this';
         } else {
             modalTitle.textContent = 'Add key result';
             titleInput.value = '';
             statusSelect.value = 'not-started';
             typeSelect.value = 'DEL';
-            lastSeasonInput.checked = false;
+            seasonSelect.value = 'this';
         }
         
         modal.style.display = 'block';
@@ -448,7 +489,7 @@ class OKRApp {
         const title = document.getElementById('keyresult-title').value.trim();
         const status = document.getElementById('keyresult-status').value;
         const type = document.getElementById('keyresult-type').value;
-        const lastSeason = document.getElementById('keyresult-last-season').checked;
+        const lastSeason = document.getElementById('keyresult-season').value === 'last';
         
         if (!title) {
             alert('Please enter a key result title');
@@ -520,6 +561,9 @@ class OKRApp {
         window.okrStorage.importData(file)
             .then(importedData => {
                 this.data = importedData;
+                if (this.repairKeyResultIds()) {
+                    this.saveData();
+                }
                 this.renderObjectives();
                 this.showNotification('Data imported successfully!', 'success');
                 

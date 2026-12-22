@@ -105,11 +105,13 @@
                         <option value="EXT/DEL">EXT/DEL (External and Delivered Revenue)</option>
                     </select>
                 </div>
-                <div class="form-group form-check">
-                    <label for="keyresult-last-season">
-                        <input type="checkbox" id="keyresult-last-season">Last season
-                    </label>
-                    <span class="field-hint">Dropped from view when the filter is set to This season</span>
+                <div class="form-group">
+                    <label for="keyresult-season">Season</label>
+                    <select id="keyresult-season">
+                        <option value="this">This season</option>
+                        <option value="last">Last season</option>
+                    </select>
+                    <span class="field-hint">Last season's key results are hidden when the board shows This season only</span>
                 </div>
                 <div class="form-buttons">
                     <button type="submit" class="btn btn-primary">Save key result</button>
