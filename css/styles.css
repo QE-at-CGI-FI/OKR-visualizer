@@ -124,24 +124,37 @@ svg.icon {
 .section-why { color: var(--text-faint); font-size: 13px; }
 .section-head .spacer { flex: 1; }
 
-/* Season filter: segmented control */
+/* Season switch: one of two, the chosen one filled and ticked */
+.season-switch { display: inline-flex; align-items: center; gap: 10px; }
+.season-switch-label {
+    font-size: var(--fs-sm); font-weight: 700;
+    letter-spacing: .06em; text-transform: uppercase;
+    color: var(--text-muted);
+}
 .season-filter {
     display: inline-flex;
-    padding: 2px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    padding: 3px;
+    gap: 3px;
+    background: var(--bg);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
 }
 .season-filter button {
-    font: inherit; font-size: var(--fs-sm); font-weight: 600;
-    padding: 4px 12px;
-    border: 0; border-radius: 4px;
+    display: inline-flex; align-items: center; gap: 6px;
+    font: inherit; font-weight: 600;
+    padding: 6px 14px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
     background: transparent;
     color: var(--text-muted);
     cursor: pointer;
+    transition: background .15s, color .15s;
 }
-.season-filter button:hover { color: var(--text); }
-.season-filter button[aria-pressed="true"] { background: var(--accent); color: var(--surface); }
+.season-filter button:hover { color: var(--text); background: var(--surface); border-color: var(--border); }
+.season-filter .season-check { display: none; }
+.season-filter button[aria-checked="true"] .season-check { display: inline; }
+.season-filter button[data-season="this"][aria-checked="true"] { background: var(--accent); color: var(--surface); box-shadow: 0 1px 2px rgba(20, 20, 40, .15); }
+.season-filter button[data-season="last"][aria-checked="true"] { background: var(--past); color: var(--surface); box-shadow: 0 1px 2px rgba(20, 20, 40, .15); }
 .season-filter button:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-ring); }
 
 /* ---------- Buttons ---------- */
@@ -486,7 +499,7 @@ svg.icon {
 /* ---------- Notifications ---------- */
 .notification {
     position: fixed;
-    top: 72px;
+    bottom: 20px;
     right: 20px;
     z-index: 10001;
     max-width: 400px;
@@ -634,6 +647,7 @@ svg.icon {
     color: var(--accent);
     font-size: var(--fs-xs); font-weight: 600;
 }
+.condensed-filter.is-last { background: var(--past-soft); color: var(--past); }
 .condensed-kr-status {
     width: 16px; height: 16px;
     border-radius: 50%;
